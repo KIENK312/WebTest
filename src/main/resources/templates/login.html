@@ -197,6 +197,12 @@
   </div>
 
   <script>
+    // Khi chuyển về /login?logout từ nút Đăng xuất (Admin Portal hoặc Navbar), xóa sạch token client
+    if (new URLSearchParams(window.location.search).has('logout')) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+    }
+
     function switchTab(tab) {
       const isLogin = tab === 'login';
       document.getElementById('form-login').classList.toggle('hidden', !isLogin);

@@ -265,22 +265,22 @@
                 </td>
                 <td class="p-3 text-slate-300 font-medium" th:text="${partner.contactPhone}">19006067</td>
                 <td class="p-3">
-                  <span th:if="${partner.status == 'ACTIVE'}"
+                  <span th:if="${partner.status != null and partner.status.name() == 'ACTIVE'}"
                         class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                     Đang Chạy
                   </span>
-                  <span th:unless="${partner.status == 'ACTIVE'}"
+                  <span th:unless="${partner.status != null and partner.status.name() == 'ACTIVE'}"
                         class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/30"
-                        th:text="${partner.status}">
+                        th:text="${partner.status != null ? partner.status.name() : 'SUSPENDED'}">
                     Tạm Dừng
                   </span>
                 </td>
                 <td class="p-3 text-right">
                   <form th:action="@{/admin/partners/{id}/status(id=${partner.id})}" method="post" class="inline">
-                    <input type="hidden" name="status" th:value="${partner.status == 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'}" />
+                    <input type="hidden" name="status" th:value="${partner.status != null and partner.status.name() == 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'}" />
                     <button type="submit"
-                            th:class="${partner.status == 'ACTIVE'} ? 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-500/30 transition' : 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-500/30 transition'"
-                            th:text="${partner.status == 'ACTIVE' ? 'Tạm Dừng' : 'Kích Hoạt'}">
+                            th:class="${partner.status != null and partner.status.name() == 'ACTIVE'} ? 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-500/30 transition' : 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-500/30 transition'"
+                            th:text="${partner.status != null and partner.status.name() == 'ACTIVE' ? 'Tạm Dừng' : 'Kích Hoạt'}">
                       Đổi trạng thái
                     </button>
                   </form>
@@ -324,7 +324,8 @@
                   <div class="text-[11px] text-slate-300 font-medium" th:text="${ticket.customerName}">Khách Hàng</div>
                 </td>
                 <td class="p-3">
-                  <div class="font-bold text-white" th:text="${ticket.origin + ' - ' + ticket.destination}">Hà Nội - Đà Nẵng</div>
+                  <div class="font-bold text-white"
+                       th:text="${(ticket.origin != null ? ticket.origin : '—') + ' → ' + (ticket.destination != null ? ticket.destination : '—')}">Hà Nội → Đà Nẵng</div>
                   <div class="text-[10px] text-slate-400" th:text="'Ghế: ' + ${ticket.seatNumber}">Ghế A01</div>
                 </td>
                 <td class="p-3 font-extrabold text-amber-400"
@@ -332,17 +333,21 @@
                   350,000 đ
                 </td>
                 <td class="p-3 text-right">
-                  <span th:if="${ticket.status == 'CONFIRMED'}"
+                  <span th:if="${ticket.status != null and ticket.status.name() == 'CONFIRMED'}"
                         class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                     Đã Mua
                   </span>
-                  <span th:if="${ticket.status == 'PENDING'}"
+                  <span th:if="${ticket.status != null and ticket.status.name() == 'PENDING'}"
                         class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/30">
                     Giữ Chỗ
                   </span>
-                  <span th:if="${ticket.status == 'CANCELLED'}"
+                  <span th:if="${ticket.status != null and ticket.status.name() == 'CANCELLED'}"
                         class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/30">
                     Đã Hủy
+                  </span>
+                  <span th:if="${ticket.status != null and ticket.status.name() == 'EXPIRED'}"
+                        class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-slate-500/20 text-slate-300 border border-slate-500/30">
+                    Hết Hạn
                   </span>
                 </td>
               </tr>
@@ -432,7 +437,7 @@
     /*]]>*/
 
     document.addEventListener('DOMContentLoaded', () => {
-      const labels = chartData.map(item => item.monthName || ('T' + item.month));
+      const labels = chartData.map(item => item.month || ('T' + item.monthNumber));
       const values = chartData.map(item => item.revenue || 0);
 
       const ctx = document.getElementById('revenueChart').getContext('2d');

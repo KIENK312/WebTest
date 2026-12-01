@@ -30,7 +30,7 @@ public class WebAppointmentController {
     /**
      * Hiển thị biểu mẫu Đăng ký lịch hẹn tư vấn
      */
-    @GetMapping
+    @GetMapping({"", "/schedule"})
     public String showAppointmentForm(Model model) {
         if (!model.containsAttribute("appointmentRequest")) {
             model.addAttribute("appointmentRequest", AppointmentBookingRequest.builder()
@@ -129,16 +129,30 @@ public class WebAppointmentController {
                 model.addAttribute("infoMessage", "Chưa có tem số nào gắn với số điện thoại: " + phone);
             }
         } else if (showAll) {
-            // Chỉ dành cho nhân viên điều hành / Admin xem bàn tiếp nhận tại quầy
-            List<AppointmentResponseDto> list = appointmentService.getAllAppointments();
-            model.addAttribute("appointments", list);
-            model.addAttribute("showAll", true);
+            // Kiểm tra bảo mật RBAC: Chỉ Admin / Operator mới được xem danh sách toàn bộ khách hàng
+            if (isStaffAuthenticated()) {
+                List<AppointmentResponseDto> list = appointmentService.getAllAppointments();
+                model.addAttribute("appointments", list);
+                model.addAttribute("showAll", true);
+            } else {
+                log.warn("[SECURITY-BLOCKED] Người dùng chưa đăng nhập hoặc không phải Staff cố gắng truy cập /appointments/lookup?all=true");
+                model.addAttribute("errorMessage",
+                        "Từ chối truy cập: Chỉ Quản Trị Viên (Admin) hoặc Nhân Viên Quầy (Operator) mới được xem toàn bộ danh sách lịch hẹn. Vui lòng nhập Mã hẹn hoặc Số điện thoại của riêng bạn.");
+                model.addAttribute("appointments", null);
+                model.addAttribute("promptForSearch", true);
+            }
         } else {
             // Mặc định với khách hàng: Không hiển thị tem số của người khác!
             model.addAttribute("appointments", null);
             model.addAttribute("promptForSearch", true);
         }
         return "appointments/lookup";
+    }
+
+    private boolean isStaffAuthenticated() {
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.isAuthenticated() && auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_OPERATOR"));
     }
 
     /**
@@ -155,11 +169,7 @@ public class WebAppointmentController {
             RedirectAttributes redirectAttributes) {
 
         // 1. Kiểm tra xác thực và phân quyền RBAC (Role-Based Access Control)
-        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        boolean isStaff = auth != null && auth.isAuthenticated() && auth.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_OPERATOR"));
-
-        if (!isStaff) {
+        if (!isStaffAuthenticated()) {
             log.warn("[SECURITY-BLOCKED] Người dùng chưa đăng nhập hoặc không có quyền Operator/Admin cố gắng đổi trạng thái lịch hẹn ID={}", id);
             redirectAttributes.addFlashAttribute("errorMessage",
                     "Từ chối thao tác: Bạn phải đăng nhập với vai trò Quản Trị Viên (Admin) hoặc Nhân Viên Quầy (Operator) để điều phối trạng thái lịch hẹn!");

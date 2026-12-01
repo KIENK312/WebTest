@@ -119,15 +119,17 @@ public class WebViewController {
     }
 
     /**
-     * Đăng xuất khỏi hệ thống: Xóa HttpOnly cookie jwt_token và chuyển về trang đăng nhập
+     * Đăng xuất khỏi hệ thống: Xóa HttpOnly cookie jwt_token & access_token và chuyển về trang đăng nhập
      */
-    @GetMapping("/logout")
+    @RequestMapping(value = "/logout", method = {RequestMethod.GET, RequestMethod.POST})
     public String logout(jakarta.servlet.http.HttpServletResponse response) {
-        jakarta.servlet.http.Cookie cookie = new jakarta.servlet.http.Cookie("jwt_token", "");
-        cookie.setHttpOnly(true);
-        cookie.setPath("/");
-        cookie.setMaxAge(0);
-        response.addCookie(cookie);
-        return "redirect:/login";
+        for (String name : new String[]{"jwt_token", "access_token"}) {
+            jakarta.servlet.http.Cookie cookie = new jakarta.servlet.http.Cookie(name, "");
+            cookie.setHttpOnly(true);
+            cookie.setPath("/");
+            cookie.setMaxAge(0);
+            response.addCookie(cookie);
+        }
+        return "redirect:/login?logout";
     }
 }

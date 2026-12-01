@@ -181,15 +181,24 @@ public class AdminServiceImpl implements AdminService {
 
     private HoldSeatResponse toHoldSeatResponse(TicketEntity t) {
         if (t == null) return null;
+        var trip = t.getTrip();
+        var route = trip != null ? trip.getRoute() : null;
+        var bus = trip != null ? trip.getBus() : null;
         return HoldSeatResponse.builder()
                 .ticketId(t.getId())
                 .ticketCode(t.getTicketCode())
-                .tripId(t.getTrip() != null ? t.getTrip().getId() : null)
+                .tripId(trip != null ? trip.getId() : null)
                 .seatId(t.getSeat() != null ? t.getSeat().getId() : null)
                 .seatNumber(t.getSeat() != null ? t.getSeat().getSeatNumber() : "—")
                 .customerName(t.getCustomerName())
                 .customerPhone(t.getCustomerPhone())
                 .customerEmail(t.getCustomerEmail())
+                .origin(route != null ? route.getOrigin() : null)
+                .destination(route != null ? route.getDestination() : null)
+                .departureTime(trip != null ? trip.getDepartureTime() : null)
+                .arrivalTime(trip != null ? trip.getArrivalTime() : null)
+                .busPlateNumber(bus != null ? bus.getPlateNumber() : null)
+                .busType(bus != null ? bus.getBusType() : null)
                 .price(t.getPrice())
                 .status(t.getStatus())
                 .version(t.getVersion())

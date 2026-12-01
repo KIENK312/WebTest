@@ -57,8 +57,9 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                // 1. Tắt CSRF vì sử dụng Stateless JWT Authentication và cho phép H2 console frame
+                // 1. Tắt CSRF & default formLogin/logout filter (dùng JWT HttpOnly Cookie + WebViewController /logout)
                 .csrf(AbstractHttpConfigurer::disable)
+                .logout(AbstractHttpConfigurer::disable)
                 .headers(headers -> headers.frameOptions(frame -> frame.disable()))
 
                 // 2. Cấu hình CORS
