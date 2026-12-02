@@ -86,10 +86,16 @@
         <i class="fa-solid fa-user-shield text-lg text-slate-950"></i>
         <span>Bàn Điều Hành Tiếp Nhận & Tư Vấn Tem Số (Dành cho Quản trị & Nhân viên)</span>
       </div>
-      <a th:href="@{/appointments/lookup(all=true)}" class="px-3.5 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold transition flex items-center gap-1.5 w-fit">
-        <i class="fa-solid fa-list-check text-amber-400"></i>
-        <span>Xem tất cả tem số tại quầy</span>
-      </a>
+      <div class="flex flex-wrap items-center gap-2">
+        <a th:href="@{/operator/maintenance}" class="px-3.5 py-1.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-xs font-bold transition flex items-center gap-1.5 w-fit">
+          <i class="fa-solid fa-wrench text-orange-600"></i>
+          <span>Bảo trì đội xe</span>
+        </a>
+        <a th:href="@{/appointments/lookup(all=true)}" class="px-3.5 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold transition flex items-center gap-1.5 w-fit">
+          <i class="fa-solid fa-list-check text-amber-400"></i>
+          <span>Xem tất cả tem số tại quầy</span>
+        </a>
+      </div>
     </div>
 
     <!-- Flash Messages -->

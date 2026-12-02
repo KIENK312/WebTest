@@ -105,6 +105,7 @@ public class SecurityConfig {
                             "/appointments", "/appointments/**",
                             "/my-tickets", "/my-tickets/**",
                             "/admin", "/admin/**",
+                            "/operator", "/operator/**",
                             "/seat-selection",
                             "/login", "/logout"
                         ).permitAll()

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Bảo Trì Đội Xe – BusTicket Pro</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-amber-500 selection:text-white">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-slate-950/80 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 sm:h-20">
+        <div class="flex items-center gap-3">
+          <a th:href="@{/}" class="flex items-center gap-2.5 group">
+            <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-md shadow-amber-500/30 group-hover:scale-105 transition">
+              <i class="fa-solid fa-wrench text-lg"></i>
+            </div>
+            <div>
+              <span class="text-xl font-black bg-gradient-to-r from-amber-400 via-orange-400 to-amber-200 bg-clip-text text-transparent">BusTicket</span>
+              <span class="ml-1 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-md"
+                    th:text="${isAdmin ? 'Admin Fleet' : 'Operator Fleet'}">Fleet</span>
+            </div>
+          </a>
+        </div>
+
+        <nav class="hidden md:flex items-center gap-2 text-xs font-bold">
+          <a th:if="${isAdmin}" th:href="@{/admin/dashboard}" class="px-3.5 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition">
+            <i class="fa-solid fa-chart-pie mr-1.5 text-amber-400"></i>Admin Dashboard
+          </a>
+          <a th:href="@{/operator/maintenance}" class="px-3.5 py-2 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/30 transition">
+            <i class="fa-solid fa-wrench mr-1.5"></i>Bảo Trì Đội Xe
+          </a>
+          <a th:href="@{/appointments/lookup(all=true)}" class="px-3.5 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition">
+            <i class="fa-solid fa-clipboard-user mr-1.5 text-blue-400"></i>Quầy Tư Vấn
+          </a>
+          <a th:href="@{/trips}" class="px-3.5 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition">
+            <i class="fa-solid fa-bus mr-1.5 text-emerald-400"></i>Chuyến Xe
+          </a>
+        </nav>
+
+        <div class="flex items-center gap-3">
+          <div class="text-right hidden sm:block">
+            <div class="text-xs font-extrabold text-white flex items-center gap-1.5 justify-end">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span th:text="${currentFullName}">Operator</span>
+            </div>
+            <span class="text-[10px] font-bold text-amber-400 uppercase tracking-wider" th:text="${currentOperatorName}">Nhà xe</span>
+          </div>
+          <a th:href="@{/logout}" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 border border-slate-800 hover:border-rose-900 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+            <span class="hidden sm:inline">Đăng xuất</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-6">
+
+    <!-- Flash Messages -->
+    <div th:if="${successMessage}" class="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-sm font-bold flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+        <span th:text="${successMessage}">Thành công!</span>
+      </div>
+      <button type="button" onclick="this.parentElement.remove()" class="text-emerald-400 hover:text-emerald-200"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <div th:if="${errorMessage}" class="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-sm font-bold flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-circle-exclamation text-rose-400 text-base"></i>
+        <span th:text="${errorMessage}">Lỗi!</span>
+      </div>
+      <button type="button" onclick="this.parentElement.remove()" class="text-rose-400 hover:text-rose-200"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <!-- Header & Action -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-xs font-bold text-amber-400 mb-2">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span th:if="${isAdmin}">Chế độ Quản trị viên (Xem & Điều phối toàn bộ hãng xe)</span>
+          <span th:unless="${isAdmin}" th:text="'Phạm vi Nhà xe: ' + ${currentOperatorName} + ' (Chỉ bảo trì xe thuộc hãng)'">Phạm vi Nhà xe</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Quản Lý Bảo Trì & Trạng Thái Đội Xe</h1>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1">Bật/tắt trạng thái bảo dưỡng hoặc lên lịch bảo trì định kỳ với quy tắc an toàn đệm 48 giờ.</p>
+      </div>
+
+      <button type="button" onclick="openMaintenanceModal(null, null)"
+              class="px-4 py-2.5 rounded-xl font-bold text-xs text-white bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 shadow-lg shadow-amber-500/20 transition flex items-center gap-2 w-fit">
+        <i class="fa-solid fa-calendar-plus"></i>
+        <span>Lên Lịch Bảo Trì Mới</span>
+      </button>
+    </div>
+
+    <!-- Filter by Operator (Admin sees all partners; Operator sees only their own badge) -->
+    <div class="p-4 rounded-2xl bg-slate-800/70 border border-slate-700/80 flex flex-wrap items-center gap-2">
+      <span class="text-xs font-bold text-slate-400 mr-2"><i class="fa-solid fa-building mr-1 text-amber-400"></i>Hãng xe:</span>
+
+      <a th:if="${isAdmin}" th:href="@{/operator/maintenance}"
+         th:class="${selectedOperatorId == null} ? 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 transition' : 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 hover:bg-slate-700 border border-slate-700 transition'">
+        Tất cả hãng xe (<span th:text="${partners.size()}">2</span>)
+      </a>
+
+      <a th:each="p : ${partners}"
+         th:href="${isAdmin} ? @{/operator/maintenance(operatorId=${p.id})} : @{/operator/maintenance}"
+         th:class="${(!isAdmin) or (selectedOperatorId != null and selectedOperatorId == p.id)} ? 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 transition' : 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 hover:bg-slate-700 border border-slate-700 transition'">
+        <span th:text="${p.name}">Phương Trang</span>
+        <span class="ml-1 opacity-75 font-mono" th:text="'(' + ${p.code} + ')'">(FUTA)</span>
+      </a>
+    </div>
+
+    <!-- Fleet Table -->
+    <div class="p-6 rounded-3xl bg-slate-800/90 border border-slate-700/80 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-700/80">
+        <div>
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-bus text-amber-400"></i>
+            <span>Danh Sách Đội Xe Khách (<span th:text="${buses.size()}">0</span> xe)</span>
+          </h2>
+          <p class="text-xs text-slate-400">Xe ở trạng thái MAINTENANCE sẽ bị khóa không cho phép xếp chuyến mới</p>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="text-[11px] uppercase tracking-wider text-slate-400 bg-slate-900/60">
+            <tr>
+              <th class="p-3 font-bold rounded-l-xl">Biển Số Xe</th>
+              <th class="p-3 font-bold">Hãng Xe</th>
+              <th class="p-3 font-bold">Loại Xe / Số Ghế</th>
+              <th class="p-3 font-bold">Trạng Thái</th>
+              <th class="p-3 font-bold text-right rounded-r-xl">Thao Tác Bảo Trì</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-700/50">
+            <tr th:each="bus : ${buses}" class="hover:bg-slate-700/30 transition">
+              <td class="p-3 font-extrabold text-white font-mono text-sm" th:text="${bus.plateNumber}">51B-12345</td>
+              <td class="p-3">
+                <div class="font-bold text-slate-200" th:text="${bus.operatorName}">FUTA Bus Lines</div>
+                <div class="text-[10px] text-amber-400 font-mono" th:text="${bus.operatorCode}">FUTA</div>
+              </td>
+              <td class="p-3">
+                <span class="font-semibold text-slate-200" th:text="${bus.busType}">Giường nằm 38 chỗ</span>
+                <span class="ml-1 text-slate-400" th:text="'(' + ${bus.totalSeats} + ' ghế)'">(38 ghế)</span>
+              </td>
+              <td class="p-3">
+                <span th:if="${bus.status != null and bus.status.name() == 'ACTIVE'}"
+                      class="px-2.5 py-1 rounded-md text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  ACTIVE (Đang chạy)
+                </span>
+                <span th:if="${bus.status != null and bus.status.name() == 'MAINTENANCE'}"
+                      class="px-2.5 py-1 rounded-md text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  MAINTENANCE (Đang bảo trì)
+                </span>
+                <span th:if="${bus.status != null and bus.status.name() == 'INACTIVE'}"
+                      class="px-2.5 py-1 rounded-md text-[10px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                  INACTIVE (Ngưng chạy)
+                </span>
+              </td>
+              <td class="p-3 text-right">
+                <div class="inline-flex items-center gap-2">
+                  <form th:action="@{/operator/maintenance/buses/{id}/status(id=${bus.id})}" method="post" class="inline">
+                    <input type="hidden" name="operatorId" th:value="${selectedOperatorId}" />
+                    <input type="hidden" name="status" th:value="${bus.status != null and bus.status.name() == 'MAINTENANCE' ? 'ACTIVE' : 'MAINTENANCE'}" />
+                    <button type="submit"
+                            th:class="${bus.status != null and bus.status.name() == 'MAINTENANCE'} ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-500/30 transition' : 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-500/30 transition'">
+                      <i class="fa-solid" th:classappend="${bus.status != null and bus.status.name() == 'MAINTENANCE'} ? ' fa-play mr-1' : ' fa-screwdriver-wrench mr-1'"></i>
+                      <span th:text="${bus.status != null and bus.status.name() == 'MAINTENANCE' ? 'Hoàn tất bảo trì' : 'Đưa vào bảo trì'}">Đổi trạng thái</span>
+                    </button>
+                  </form>
+
+                  <button type="button"
+                          th:attr="data-bus-id=${bus.id}, data-bus-plate=${bus.plateNumber}"
+                          onclick="openMaintenanceModal(this.getAttribute('data-bus-id'), this.getAttribute('data-bus-plate'))"
+                          class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-blue-500/20 text-blue-300 hover:bg-blue-500/30 border border-blue-500/30 transition">
+                    <i class="fa-regular fa-calendar-plus mr-1"></i>Lên lịch 48h
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr th:if="${buses == null or buses.isEmpty()}">
+              <td colspan="5" class="p-8 text-center text-slate-400 italic">Không có xe nào thuộc phạm vi hiển thị.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Maintenance Logs History -->
+    <div class="p-6 rounded-3xl bg-slate-800/90 border border-slate-700/80 shadow-xl space-y-4">
+      <div class="pb-3 border-b border-slate-700/80">
+        <h2 class="text-base font-bold text-white flex items-center gap-2">
+          <i class="fa-solid fa-clock-rotate-left text-blue-400"></i>
+          <span>Nhật Ký & Lịch Trình Bảo Trì (<span th:text="${maintenanceLogs.size()}">0</span> bản ghi)</span>
+        </h2>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="text-[11px] uppercase tracking-wider text-slate-400 bg-slate-900/60">
+            <tr>
+              <th class="p-3 font-bold rounded-l-xl">Xe / Hãng</th>
+              <th class="p-3 font-bold">Thời Gian Bảo Trì</th>
+              <th class="p-3 font-bold">Loại / Mô Tả</th>
+              <th class="p-3 font-bold">Chi Phí</th>
+              <th class="p-3 font-bold text-right rounded-r-xl">Trạng Thái</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-700/50">
+            <tr th:each="log : ${maintenanceLogs}" class="hover:bg-slate-700/30 transition">
+              <td class="p-3">
+                <div class="font-extrabold text-white font-mono" th:text="${log.busPlateNumber}">51B-12345</div>
+                <div class="text-[10px] text-slate-400" th:text="${log.operatorName}">FUTA</div>
+              </td>
+              <td class="p-3 text-slate-300">
+                <div th:text="${log.startTime != null ? #temporals.format(log.startTime, 'dd/MM/yyyy HH:mm') : '—'}">01/12/2026</div>
+                <div class="text-[10px] text-slate-400" th:text="'→ ' + (${log.endTime != null ? #temporals.format(log.endTime, 'dd/MM/yyyy HH:mm') : '—'})">→ 02/12/2026</div>
+              </td>
+              <td class="p-3">
+                <div class="font-bold text-amber-300" th:text="${log.maintenanceType}">PERIODIC</div>
+                <div class="text-[11px] text-slate-400" th:text="${log.description ?: 'Bảo dưỡng định kỳ'}">Mô tả</div>
+              </td>
+              <td class="p-3 font-bold text-emerald-400"
+                  th:text="${log.cost != null ? #numbers.formatDecimal(log.cost, 0, 'COMMA', 0, 'POINT') + ' đ' : '0 đ'}">0 đ</td>
+              <td class="p-3 text-right">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-blue-500/20 text-blue-300 border border-blue-500/30"
+                      th:text="${log.status}">IN_PROGRESS</span>
+              </td>
+            </tr>
+            <tr th:if="${maintenanceLogs == null or maintenanceLogs.isEmpty()}">
+              <td colspan="5" class="p-8 text-center text-slate-400 italic">Chưa có lịch sử bảo trì nào cho các xe đang hiển thị.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Modal: Lên lịch bảo trì an toàn đệm 48h -->
+  <div id="maintenanceModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-slate-800 border border-slate-700 rounded-3xl w-full max-w-lg p-6 sm:p-8 space-y-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-700">
+        <div>
+          <h3 class="text-lg font-black text-white">Lên Lịch Bảo Trì Xe (Đệm An Toàn 48h)</h3>
+          <p class="text-xs text-slate-400" id="modalBusSubtitle">Chọn xe và thời gian bảo dưỡng dự kiến</p>
+        </div>
+        <button type="button" onclick="closeMaintenanceModal()" class="text-slate-400 hover:text-white text-lg">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form th:action="@{/operator/maintenance/schedule}" method="post" class="space-y-4">
+        <input type="hidden" name="operatorId" th:value="${selectedOperatorId}" />
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Chọn Xe Bảo Trì <span class="text-rose-400">*</span></label>
+          <select id="modalBusSelect" name="busId" required
+                  class="w-full h-11 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-amber-500">
+            <option th:each="b : ${buses}" th:value="${b.id}" th:text="${b.plateNumber + ' – ' + b.operatorCode + ' (' + b.busType + ')'}">51B-12345</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Bắt đầu <span class="text-rose-400">*</span></label>
+            <input type="datetime-local" id="startTimeInput" name="startTime" required
+                   class="w-full h-11 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Kết thúc dự kiến <span class="text-rose-400">*</span></label>
+            <input type="datetime-local" id="endTimeInput" name="endTime" required
+                   class="w-full h-11 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-amber-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Loại bảo trì</label>
+            <select name="maintenanceType" class="w-full h-11 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-amber-500">
+              <option value="PERIODIC">Định kỳ (PERIODIC)</option>
+              <option value="ENGINE">Động cơ / Phanh (ENGINE)</option>
+              <option value="EMERGENCY">Khẩn cấp (EMERGENCY)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Chi phí dự kiến (VNĐ)</label>
+            <input type="number" name="cost" min="0" value="1500000"
+                   class="w-full h-11 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-amber-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Ghi chú hạng mục</label>
+          <input type="text" name="description" placeholder="VD: Thay nhớt, kiểm tra phanh & lốp"
+                 class="w-full h-11 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-amber-500" />
+        </div>
+
+        <div class="pt-3 flex items-center justify-end gap-3 border-t border-slate-700">
+          <button type="button" onclick="closeMaintenanceModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-700 border border-slate-700">Hủy</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700">
+            <i class="fa-solid fa-check mr-1"></i>Xác Nhận Lịch Bảo Trì
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="bg-slate-950 text-slate-500 py-6 text-xs text-center border-t border-slate-800 mt-auto">
+    <p>&copy; 2026 BusTicket Pro - Phân hệ Bảo Trì Đội Xe & Điều Hành Đối Tác.</p>
+  </footer>
+
+  <script>
+    function toLocalInputStr(date) {
+      const pad = n => String(n).padStart(2, '0');
+      return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
+        + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+    }
+
+    function openMaintenanceModal(busId, plate) {
+      if (busId) {
+        document.getElementById('modalBusSelect').value = busId;
+        document.getElementById('modalBusSubtitle').textContent = 'Xe được chọn: ' + plate + ' (kiểm tra đệm 48h trước/sau)';
+      } else {
+        document.getElementById('modalBusSubtitle').textContent = 'Chọn xe và thời gian bảo dưỡng dự kiến';
+      }
+      const start = new Date(Date.now() + 72 * 3600 * 1000);
+      const end = new Date(Date.now() + 76 * 3600 * 1000);
+      document.getElementById('startTimeInput').value = toLocalInputStr(start);
+      document.getElementById('endTimeInput').value = toLocalInputStr(end);
+      document.getElementById('maintenanceModal').classList.remove('hidden');
+    }
+
+    function closeMaintenanceModal() {
+      document.getElementById('maintenanceModal').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
